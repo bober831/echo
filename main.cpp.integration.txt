@@ -1,0 +1,31 @@
+Apply these edits to the existing src/main.cpp. Do not replace the entire file.
+
+1) Add this include with the other includes:
+   #include "echo_network.h"
+
+2) In setup(), after SD.begin(...) and its Serial log, add:
+   echoNetworkBegin();
+
+3) In drawInfo(), replace the existing firmware-version lines at the bottom:
+   tft.setCursor(8, 94);
+   snprintf(buf, sizeof(buf), "echo firmware (beta) 0.1");
+   tft.print(buf);
+
+   with:
+   tft.setCursor(8, 94);
+   tft.print("AP: ");
+   tft.print(echoNetworkApSsid());
+
+   tft.setCursor(8, 104);
+   tft.print("KEY: ");
+   tft.print(echoNetworkApPassword());
+
+   tft.setCursor(8, 114);
+   tft.print("WEB: ");
+   tft.print(echoNetworkApIp());
+
+4) In loop(), add this near the beginning:
+   echoNetworkLoop();
+
+The existing screen, buttons, SD manager, and settings remain in place.
+The AP name/password/IP will then be visible on the System screen.
