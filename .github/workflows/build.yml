@@ -1,0 +1,53 @@
+name: echo firmware (beta) — build and release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install PlatformIO and esptool
+        run: pip install platformio esptool
+
+      - name: Build firmware
+        run: pio run -e echo
+
+      - name: Merge into one flashable file
+        run: |
+          python -m esptool --chip esp32s3 merge_bin \
+            -o echo-firmware-beta.bin \
+            --flash_mode dio --flash_size 16MB \
+            0x0 .pio/build/echo/bootloader.bin \
+            0x8000 .pio/build/echo/partitions.bin \
+            0x10000 .pio/build/echo/firmware.bin
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: echo-firmware-beta
+          path: |
+            echo-firmware-beta.bin
+            .pio/build/echo/firmware.bin
+            .pio/build/echo/bootloader.bin
+            .pio/build/echo/partitions.bin
+
+      - name: Create GitHub Release (only for tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: echo firmware (beta) ${{ github.ref_name }}
+          prerelease: true
+          files: echo-firmware-beta.bin
